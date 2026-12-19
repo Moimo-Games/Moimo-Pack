@@ -9,19 +9,19 @@ using Moimo.Modules;
 
 namespace Moimo.Cloud
 {
-    public class AuthManager : GlobalBehaviour
+    public class AUTHENTICATION : GlobalBehaviour
     {
 #if UNITY_EDITOR
         private const string editorEmail = "test@gmail.com";
         private const string editorPassword = "test123";
 #endif
 
-        private bool isAuthenticating;
+        private static bool isAuthenticating;
         private static bool googleConfigured;
 
-        public bool IsAuthenticating => isAuthenticating;
-        public bool IsLoggedIn =>
-            SupabaseManager.Client?.Auth?.CurrentUser != null;
+        public static bool IsAuthenticating => isAuthenticating;
+        public static bool IsLoggedIn =>
+            SUPABASE.Client?.Auth?.CurrentUser != null;
 
         public override async Task PostInitializeAsync()
         {
@@ -35,9 +35,9 @@ namespace Moimo.Cloud
             }
         }
 
-        private async Task Setup()
+        private static async Task Setup()
         {
-            if (!SupabaseManager.IsEnabled)
+            if (!SUPABASE.IsEnabled)
             {
                 Debug.Log("[Auth] Disabled (isSupabase = false).");
                 return;
@@ -46,7 +46,7 @@ namespace Moimo.Cloud
             Debug.Log("[Auth] Initializing...");
 
             var _waitStart = DateTime.UtcNow;
-            while (SupabaseManager.Client == null)
+            while (SUPABASE.Client == null)
             {
                 if ((DateTime.UtcNow - _waitStart).TotalSeconds > 5)
                 {
@@ -71,12 +71,12 @@ namespace Moimo.Cloud
             return _pack != null && _pack.autoLogin;
         }
 
-        public async Task<NetworkResult> TryAutoLogin()
+        public static async Task<NetworkResult> TryAutoLogin()
         {
-            if (!SupabaseManager.IsEnabled)
+            if (!SUPABASE.IsEnabled)
                 return new NetworkResult("Supabase is disabled.");
 
-            if (SupabaseManager.Client == null)
+            if (SUPABASE.Client == null)
                 return new NetworkResult("Supabase client is not initialized.");
 
             if (!await NETWORK.IsConnection())
@@ -118,12 +118,12 @@ namespace Moimo.Cloud
             return _result;
         }
 
-        public async Task<NetworkResult> LoginGoogle(bool firstLoginNoSession = false)
+        public static async Task<NetworkResult> LoginGoogle(bool firstLoginNoSession = false)
         {
-            if (!SupabaseManager.IsEnabled)
+            if (!SUPABASE.IsEnabled)
                 return new NetworkResult("Supabase is disabled.");
 
-            if (SupabaseManager.Client == null)
+            if (SUPABASE.Client == null)
                 return new NetworkResult("Supabase client is not initialized.");
 
             if (!await NETWORK.IsConnection())
@@ -166,12 +166,12 @@ namespace Moimo.Cloud
             }
         }
 
-        public async Task<NetworkResult> LoginGoogleSilent(bool firstLoginNoSession = false)
+        public static async Task<NetworkResult> LoginGoogleSilent(bool firstLoginNoSession = false)
         {
-            if (!SupabaseManager.IsEnabled)
+            if (!SUPABASE.IsEnabled)
                 return new NetworkResult("Supabase is disabled.");
 
-            if (SupabaseManager.Client == null)
+            if (SUPABASE.Client == null)
                 return new NetworkResult("Supabase client is not initialized.");
 
             if (!await NETWORK.IsConnection())
@@ -213,18 +213,18 @@ namespace Moimo.Cloud
             }
         }
 
-        public async Task<NetworkResult> Logout()
+        public static async Task<NetworkResult> Logout()
         {
-            if (!SupabaseManager.IsEnabled)
+            if (!SUPABASE.IsEnabled)
                 return new NetworkResult("Supabase is disabled.");
 
-            if (SupabaseManager.Client == null)
+            if (SUPABASE.Client == null)
                 return new NetworkResult("Supabase client is not initialized.");
 
             try
             {
                 if (await NETWORK.IsConnection())
-                    await SupabaseManager.Client.Auth.SignOut();
+                    await SUPABASE.Client.Auth.SignOut();
 
                 if (googleConfigured)
                 {
@@ -249,9 +249,9 @@ namespace Moimo.Cloud
             }
         }
 
-        public AuthProfile GetProfile()
+        public static AuthProfile GetProfile()
         {
-            var _user = SupabaseManager.Client?.Auth?.CurrentUser;
+            var _user = SUPABASE.Client?.Auth?.CurrentUser;
             return new AuthProfile
             {
                 UserId = _user?.Id,
@@ -261,23 +261,23 @@ namespace Moimo.Cloud
             };
         }
 
-        public async Task<NetworkResult> SyncGameData()
+        public static async Task<NetworkResult> SyncGameData()
         {
             return await CloudDataSync.SyncAfterAuth();
         }
 
-        private async Task<NetworkResult> RestoreSession()
+        private static async Task<NetworkResult> RestoreSession()
         {
             try
             {
-                if (SupabaseManager.Client == null)
+                if (SUPABASE.Client == null)
                     return new NetworkResult("Supabase client is not initialized.");
 
                 if (!UnitySessionHandler.HasCachedSession())
                     return new NetworkResult("No cached session.");
 
-                var _session = SupabaseManager.Client.Auth.CurrentSession;
-                var _user = SupabaseManager.Client.Auth.CurrentUser;
+                var _session = SUPABASE.Client.Auth.CurrentSession;
+                var _user = SUPABASE.Client.Auth.CurrentUser;
 
                 if (_session == null || _user == null)
                     return new NetworkResult("No active session found.");
@@ -292,19 +292,19 @@ namespace Moimo.Cloud
             }
         }
 
-        private async Task<NetworkResult> LoginWithGoogleIdToken(string idToken, bool firstLoginNoSession = false)
+        private static async Task<NetworkResult> LoginWithGoogleIdToken(string idToken, bool firstLoginNoSession = false)
         {
             if (string.IsNullOrEmpty(idToken))
                 return new NetworkResult("Google ID token is empty.");
 
             try
             {
-                await SupabaseManager.Client.Auth.SignInWithIdToken(
+                await SUPABASE.Client.Auth.SignInWithIdToken(
                     Supabase.Gotrue.Constants.Provider.Google,
                     idToken
                 );
 
-                var _user = SupabaseManager.Client.Auth.CurrentUser;
+                var _user = SUPABASE.Client.Auth.CurrentUser;
                 if (_user == null)
                     return new NetworkResult("Google authentication succeeded but Supabase user is null.");
 
@@ -321,7 +321,7 @@ namespace Moimo.Cloud
         }
 
 #if UNITY_EDITOR
-        private async Task<NetworkResult> LoginEditorAccount()
+        private static async Task<NetworkResult> LoginEditorAccount()
         {
             if (isAuthenticating)
                 return new NetworkResult("Authentication is already in progress.");
@@ -330,12 +330,12 @@ namespace Moimo.Cloud
 
             try
             {
-                var _user = SupabaseManager.Client.Auth.CurrentUser;
+                var _user = SUPABASE.Client.Auth.CurrentUser;
 
                 if (_user == null)
                 {
-                    await SupabaseManager.Client.Auth.SignIn(editorEmail, editorPassword);
-                    _user = SupabaseManager.Client.Auth.CurrentUser;
+                    await SUPABASE.Client.Auth.SignIn(editorEmail, editorPassword);
+                    _user = SUPABASE.Client.Auth.CurrentUser;
                 }
 
                 if (_user == null)
@@ -355,7 +355,7 @@ namespace Moimo.Cloud
         }
 #endif
 
-        private NetworkResult ConfigureGoogleSignIn()
+        private static NetworkResult ConfigureGoogleSignIn()
         {
             if (googleConfigured)
                 return new NetworkResult();
@@ -390,7 +390,7 @@ namespace Moimo.Cloud
             }
         }
 
-        private void HandleAuthException(Exception e)
+        private static void HandleAuthException(Exception e)
         {
             if (e == null)
             {

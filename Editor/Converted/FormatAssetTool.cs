@@ -18,17 +18,17 @@ namespace Moimo.Editor
 
         [Title("Android Settings")]
         [ToggleLeft] public bool overrideAndroid;
-        [EnableIf("overrideAndroid")] public TextureImporterFormat androidFormat = TextureImporterFormat.RGBA32;
+        [EnableIf("overrideAndroid")] public TextureImporterFormat androidFormat = TextureImporterFormat.ETC2_RGBA8Crunched;
         [EnableIf("overrideAndroid"), Range(32, 8192)] public int androidMaxSize = 2048;
 
         [Title("iOS Settings")]
         [ToggleLeft] public bool overrideiOS;
-        [EnableIf("overrideiOS")] public TextureImporterFormat iosFormat = TextureImporterFormat.RGBA32;
+        [EnableIf("overrideiOS")] public TextureImporterFormat iosFormat = TextureImporterFormat.ETC2_RGBA8Crunched;
         [EnableIf("overrideiOS"), Range(32, 8192)] public int iosMaxSize = 2048;
 
         [Title("Desktop Settings")]
         [ToggleLeft] public bool overrideDesktop;
-        [EnableIf("overrideDesktop")] public TextureImporterFormat desktopFormat = TextureImporterFormat.RGBA32;
+        [EnableIf("overrideDesktop")] public TextureImporterFormat desktopFormat = TextureImporterFormat.ETC2_RGBA8Crunched;
         [EnableIf("overrideDesktop"), Range(32, 8192)] public int desktopMaxSize = 2048;
 
         [Button(ButtonSizes.Large)]

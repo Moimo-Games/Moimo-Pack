@@ -7,12 +7,13 @@ using System.Threading.Tasks;
 using Moimo.Core;
 using Moimo.Modules;
 using Moimo.Utility;
+using Newtonsoft.Json;
 using UnityEngine;
 using Supabase;
 
 namespace Moimo.Cloud
 {
-    public class SupabaseManager : GlobalBehaviour
+    public class SUPABASE : GlobalBehaviour
     {
         public static Client Client { get; private set; }
 
@@ -25,22 +26,22 @@ namespace Moimo.Cloud
             }
         }
 
-        private static bool cloudDirty;
-        private static CancellationTokenSource cloudCts;
-        private static int cloudSaveVersion;
-        private static readonly SemaphoreSlim cloudUpsertGate = new(1, 1);
+        private static bool _cloudDirty;
+        private static CancellationTokenSource _cloudCts;
+        private static int _cloudSaveVersion;
+        private static readonly SemaphoreSlim CloudUpsertGate = new(1, 1);
 
         public static void MarkDirty()
         {
             if (!IsEnabled)
                 return;
 
-            cloudDirty = true;
+            _cloudDirty = true;
         }
 
         public static void ClearDirty()
         {
-            cloudDirty = false;
+            _cloudDirty = false;
         }
 
         public static void SaveCloud()
@@ -49,10 +50,10 @@ namespace Moimo.Cloud
                 return;
 
             var _json = STORAGE.GetJson();
-            var _version = Interlocked.Increment(ref cloudSaveVersion);
+            var _version = Interlocked.Increment(ref _cloudSaveVersion);
 
             var _cts = new CancellationTokenSource();
-            var _old = Interlocked.Exchange(ref cloudCts, _cts);
+            var _old = Interlocked.Exchange(ref _cloudCts, _cts);
             try
             {
                 _old?.Cancel();
@@ -70,7 +71,7 @@ namespace Moimo.Cloud
 
         public static void SaveCloudIfDirty()
         {
-            if (!cloudDirty)
+            if (!_cloudDirty)
                 return;
 
             SaveCloud();
@@ -78,7 +79,7 @@ namespace Moimo.Cloud
 
         private static bool IsCurrent(int version, CancellationToken token)
         {
-            return !token.IsCancellationRequested && version == Volatile.Read(ref cloudSaveVersion);
+            return !token.IsCancellationRequested && version == Volatile.Read(ref _cloudSaveVersion);
         }
 
         private static async Task SaveCloudSafe(int version, string gameData, CancellationToken token)
@@ -113,7 +114,7 @@ namespace Moimo.Cloud
                     return;
                 }
 
-                await cloudUpsertGate.WaitAsync(token);
+                await CloudUpsertGate.WaitAsync(token);
 
                 try
                 {
@@ -133,12 +134,12 @@ namespace Moimo.Cloud
                     if (!IsCurrent(version, token))
                         return;
 
-                    cloudDirty = false;
+                    _cloudDirty = false;
                     Debug.Log("[Supabase] Game data saved successfully.");
                 }
                 finally
                 {
-                    cloudUpsertGate.Release();
+                    CloudUpsertGate.Release();
                 }
             }
             catch (OperationCanceledException)
@@ -367,6 +368,67 @@ namespace Moimo.Cloud
 
                 return new NetworkResult<DateTime>($"Failed to fetch server time: {_e.Message}");
             }
+        }
+
+        public static async Task<NetworkResult<List<T>>> GetFunction<T>(string functionName)
+        {
+            if (!IsEnabled)
+                return new NetworkResult<List<T>>("Supabase is disabled.");
+
+            if (Client == null)
+                return new NetworkResult<List<T>>("Supabase client is not initialized.");
+
+            if (!await NETWORK.IsConnection())
+                return new NetworkResult<List<T>>("No internet connection.");
+
+            try
+            {
+                var _response = await Client.Rpc(
+                    functionName,
+                    new Dictionary<string, object>()
+                );
+
+                if (string.IsNullOrEmpty(_response.Content))
+                    return new NetworkResult<List<T>>("Empty response.");
+
+                var _list = JsonConvert.DeserializeObject<List<T>>(_response.Content);
+                if (_list == null)
+                    return new NetworkResult<List<T>>("Failed to parse response.");
+
+                return new NetworkResult<List<T>>(_list);
+            }
+            catch (Exception _e)
+            {
+                Debug.LogError($"[Supabase] GetFunction {functionName} failed: {_e.Message}");
+                return new NetworkResult<List<T>>(_e.Message);
+            }
+        }
+
+        public static string GetPlayerNameAuth()
+        {
+            var _user = Client?.Auth?.CurrentUser;
+            if (_user == null)
+                return "Unknown";
+
+            if (_user.UserMetadata != null && _user.UserMetadata.ContainsKey("full_name"))
+                return _user.UserMetadata["full_name"]?.ToString() ?? _user.Email ?? "Unknown";
+
+            return _user.Email ?? "Unknown";
+        }
+
+        public static (string id, string authName) GetCurrentUser()
+        {
+            var _user = Client?.Auth?.CurrentUser;
+            if (_user == null)
+                return (null, null);
+
+            var _authName = "Unknown";
+            if (_user.UserMetadata != null && _user.UserMetadata.ContainsKey("full_name"))
+                _authName = _user.UserMetadata["full_name"]?.ToString() ?? _user.Email ?? "Unknown";
+            else
+                _authName = _user.Email ?? "Unknown";
+
+            return (_user.Id, _authName);
         }
     }
 }

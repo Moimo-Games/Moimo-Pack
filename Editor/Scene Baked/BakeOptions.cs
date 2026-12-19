@@ -26,6 +26,11 @@ namespace Moimo.Editor.BakedScene
         [LabelText("Force Rebake Even If Already Baked")]
         public bool forceRebake = true;
 
+        [BoxGroup("Lighting Options")]
+        [LabelText("Custom Output Folder Name")]
+        [Tooltip("Nama folder hasil bake. Jika diisi, folder tidak akan menggunakan nama scene. Contoh: Lightmaps. Kosongkan untuk pakai nama scene seperti biasa.")]
+        public string customOutputFolderName = "Lightmaps";
+
         [BoxGroup("Scene Handling")]
         [LabelText("Save Scene After Bake")]
         public bool saveAfterBake = true;

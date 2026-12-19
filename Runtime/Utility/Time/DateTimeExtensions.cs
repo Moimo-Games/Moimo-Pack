@@ -1,9 +1,24 @@
+using Moimo.Modules;
 using UnityEngine;
 
 namespace Moimo.Utility
 {
-    public static class TimeExtensions
+    public static class DateTimeExtensions
     {
+        private static PackStorage storage;
+        private static string language
+        {
+            get
+            {
+                storage ??= STORAGE.Get<PackStorage>();
+
+                if (storage != null && !string.IsNullOrEmpty(storage.language))
+                    return storage.language;
+
+                return "en";
+            }
+        }
+
         /// <summary>
         /// MM:SS → 02:35
         /// </summary>
@@ -117,7 +132,7 @@ namespace Moimo.Utility
         }
 
         /// <summary>
-        /// Stopwatch style → 2m 35s
+        /// Stopwatch style → 2m 35s / 2m 35d
         /// </summary>
         public static string ToStopwatch(this float time)
         {
@@ -126,13 +141,17 @@ namespace Moimo.Utility
             var _minutes = Mathf.FloorToInt(time / 60f);
             var _seconds = Mathf.FloorToInt(time % 60f);
 
+            bool isIndonesian = language == "id";
+            string mUnit = isIndonesian ? "m" : "m";
+            string sUnit = isIndonesian ? "d" : "s";
+
             return _minutes > 0
-                ? $"{_minutes}m {_seconds}s"
-                : $"{_seconds}s";
+                ? $"{_minutes}{mUnit} {_seconds}{sUnit}"
+                : $"{_seconds}{sUnit}";
         }
 
         /// <summary>
-        /// Stopwatch style → 2m 35s
+        /// Stopwatch style → 2m 35s / 2m 35d
         /// </summary>
         public static string ToStopwatch(this int time)
         {
@@ -141,9 +160,96 @@ namespace Moimo.Utility
             var _minutes = time / 60;
             var _seconds = time % 60;
 
+            bool isIndonesian = language == "id";
+            string mUnit = isIndonesian ? "m" : "m";
+            string sUnit = isIndonesian ? "d" : "s";
+
             return _minutes > 0
-                ? $"{_minutes}m {_seconds}s"
-                : $"{_seconds}s";
+                ? $"{_minutes}{mUnit} {_seconds}{sUnit}"
+                : $"{_seconds}{sUnit}";
+        }
+        
+        /// <summary>
+        /// Short duration → 1m / 2j / 1h / 2,1mg / 3,5bln / 1thn
+        /// </summary>
+        public static string ToShortDuration(this double seconds)
+        {
+            return ToShortDurationInternal((float)seconds);
+        }
+
+        /// <summary>
+        /// Short duration → 1m / 2j / 1h / 2,1mg / 3,5bln / 1thn
+        /// </summary>
+        public static string ToShortDuration(this float seconds)
+        {
+            return ToShortDurationInternal(seconds);
+        }
+
+        /// <summary>
+        /// Short duration → 1m / 2j / 1h / 2,1mg / 3,5bln / 1thn
+        /// </summary>
+        public static string ToShortDuration(this int seconds)
+        {
+            return ToShortDurationInternal(seconds);
+        }
+
+        private static string ToShortDurationInternal(float seconds)
+        {
+            seconds = Mathf.Max(seconds, 0f);
+
+            bool isIndonesian = language == "id";
+
+            const float minute = 60f;
+            const float hour = 3600f;
+            const float day = 86400f;
+            const float week = 604800f;
+            const float month = 2592000f;
+            const float year = 31536000f;
+
+            string unit;
+            float value;
+
+            if (seconds >= year)
+            {
+                value = seconds / year;
+                unit = isIndonesian ? "thn" : "y";
+            }
+            else if (seconds >= month)
+            {
+                value = seconds / month;
+                unit = isIndonesian ? "bln" : "mo";
+            }
+            else if (seconds >= week)
+            {
+                value = seconds / week;
+                unit = isIndonesian ? "mg" : "w";
+            }
+            else if (seconds >= day)
+            {
+                value = seconds / day;
+                unit = isIndonesian ? "h" : "d";
+            }
+            else if (seconds >= hour)
+            {
+                value = seconds / hour;
+                unit = isIndonesian ? "j" : "h";
+            }
+            else if (seconds >= minute)
+            {
+                value = seconds / minute;
+                unit = isIndonesian ? "m" : "m";
+            }
+            else
+            {
+                value = seconds;
+                unit = isIndonesian ? "d" : "s";
+            }
+
+            string numStr = value.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture);
+            if (isIndonesian)
+                numStr = numStr.Replace(".", ",");
+
+            return numStr + unit;
         }
     }
 }

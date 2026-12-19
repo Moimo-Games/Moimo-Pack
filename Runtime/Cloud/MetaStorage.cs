@@ -12,6 +12,7 @@ namespace Moimo.Cloud
     public class MetaStorage : BaseStorage
     {
         // Account
+        public string playerName;
         public DateTime createdAt;
         public DateTime lastLogin;
         public DateTime lastSave;

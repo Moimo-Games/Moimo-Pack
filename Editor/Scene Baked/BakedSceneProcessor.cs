@@ -258,6 +258,12 @@ namespace Moimo.Editor.BakedScene
 
         private void FinishCurrentScene()
         {
+            // Relocate lighting data folder if custom name is set
+            if (_options.bakeLighting && !_options.dryRun && !string.IsNullOrWhiteSpace(_options.customOutputFolderName))
+            {
+                RelocateBakedData();
+            }
+
             if (_options.saveAfterBake)
             {
                 EditorSceneManager.MarkAllScenesDirty();
@@ -272,6 +278,60 @@ namespace Moimo.Editor.BakedScene
             CurrentIndex++;
             Progress = (float)CurrentIndex / Mathf.Max(1, _scenePaths.Count) * 100f;
             CurrentState = State.Idle;
+        }
+
+        private void RelocateBakedData()
+        {
+            var lightingData = Lightmapping.lightingDataAsset;
+            if (lightingData == null)
+            {
+                Log("  → No lighting data to relocate");
+                return;
+            }
+
+            string currentAssetPath = AssetDatabase.GetAssetPath(lightingData);
+            if (string.IsNullOrEmpty(currentAssetPath))
+                return;
+
+            string currentFolder = System.IO.Path.GetDirectoryName(currentAssetPath).Replace('\\', '/');
+            string parentFolder = System.IO.Path.GetDirectoryName(currentFolder).Replace('\\', '/');
+            string currentFolderName = System.IO.Path.GetFileName(currentFolder);
+
+            string customName = _options.customOutputFolderName.Trim();
+            if (string.IsNullOrEmpty(customName) || currentFolderName == customName)
+                return;
+
+            string targetFolder = parentFolder + "/" + customName;
+
+            // If target already exists, we still move/rename carefully
+            string moveResult = AssetDatabase.MoveAsset(currentFolder, targetFolder);
+            if (string.IsNullOrEmpty(moveResult))
+            {
+                Log($"  → Lighting data moved to folder: {customName}");
+                // Refresh so references update
+                AssetDatabase.Refresh();
+            }
+            else
+            {
+                Log($"  → Failed to move lighting folder: {moveResult}");
+                // Fallback: try to create and move contents if rename fails (e.g. target exists)
+                if (!AssetDatabase.IsValidFolder(targetFolder))
+                {
+                    AssetDatabase.CreateFolder(parentFolder, customName);
+                }
+                // Move individual files if needed (simple case)
+                string[] files = AssetDatabase.FindAssets("", new[] { currentFolder });
+                foreach (var guid in files)
+                {
+                    string filePath = AssetDatabase.GUIDToAssetPath(guid);
+                    string fileName = System.IO.Path.GetFileName(filePath);
+                    string dest = targetFolder + "/" + fileName;
+                    AssetDatabase.MoveAsset(filePath, dest);
+                }
+                AssetDatabase.DeleteAsset(currentFolder);
+                Log($"  → Lighting files moved to: {customName}");
+                AssetDatabase.Refresh();
+            }
         }
 
         private void Finish(bool success, string message)

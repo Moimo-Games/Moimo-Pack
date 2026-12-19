@@ -93,5 +93,12 @@ namespace Moimo.Utility
                    _dict.TryGetValue(id, out var _list) &&
                    _list.Count > 0;
         }
+
+        public static void StartCoroutine(this GameObject key, string id, float startDelay, Func<IEnumerator> routineFunc)
+        {
+            if (key == null || string.IsNullOrEmpty(id) || routineFunc == null || GAME.Manager == null) return;
+            var _coroutine = ExecuteCoroutine(key, id, StartCoroutineDelayed(startDelay, routineFunc.Invoke()));
+            TryAddCoroutine(key, id, _coroutine);
+        }
     }
 }

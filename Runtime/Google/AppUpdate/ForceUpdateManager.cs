@@ -39,15 +39,9 @@ namespace Moimo.Google
             }
 
             var _startUpdateRequest = _appUpdateManager.StartUpdate(_appUpdateInfo, _options);
-
-            _startUpdateRequest.RegisterListener(state =>
-            {
-                Debug.Log($"[AppUpdate] Status: {state.Status}, Error: {state.Error}");
-            });
-
             yield return _startUpdateRequest;
 
-            Debug.Log($"[AppUpdate] Done. Error = {_startUpdateRequest.Error}, IsSuccessful = {_startUpdateRequest.IsSuccessful}");
+            Debug.Log($"[AppUpdate] Done.");
             Application.Quit();
 #endif
             yield break;

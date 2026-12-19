@@ -14,7 +14,7 @@ namespace Moimo.Cloud
 
         public static async Task<NetworkResult> SyncAfterAuth(bool firstLoginNoSession = false)
         {
-            if (!SupabaseManager.IsEnabled)
+            if (!SUPABASE.IsEnabled)
                 return new NetworkResult("Supabase is disabled.");
 
             if (!await NETWORK.IsConnection())
@@ -27,7 +27,7 @@ namespace Moimo.Cloud
             {
                 Debug.Log($"[CloudSync] Sync start. firstLoginNoSession={firstLoginNoSession}, localBlank={STORAGE.IsLocalBlank()}, loadedFromDisk={STORAGE.LoadedFromDisk}");
 
-                var _gameResult = await SupabaseManager.GetData();
+                var _gameResult = await SUPABASE.GetData();
 
                 if (!_gameResult.IsSuccess)
                 {
@@ -76,7 +76,7 @@ namespace Moimo.Cloud
                     }
 
                     SetLocalForceVersion(_cloudForceVersion);
-                    SupabaseManager.ClearDirty();
+                    SUPABASE.ClearDirty();
                     Debug.Log("[CloudSync] forceVersion applied.");
                     return new NetworkResult();
                 }
@@ -94,7 +94,7 @@ namespace Moimo.Cloud
                         SetLocalForceVersion(_v);
 
                     Debug.Log("[CloudSync] First login / local missing, applied cloud to local.");
-                    SupabaseManager.ClearDirty();
+                    SUPABASE.ClearDirty();
                     return new NetworkResult();
                 }
 
@@ -118,7 +118,7 @@ namespace Moimo.Cloud
                         SetLocalForceVersion(_v);
 
                     Debug.Log("[CloudSync] Cloud newer, applied to local.");
-                    SupabaseManager.ClearDirty();
+                    SUPABASE.ClearDirty();
                     return new NetworkResult();
                 }
 
@@ -137,9 +137,9 @@ namespace Moimo.Cloud
                 Debug.Log("[CloudSync] Local blank, create initial cloud backup.");
             }
 
-            var _result = await SupabaseManager.SaveData(STORAGE.GetJson());
+            var _result = await SUPABASE.SaveData(STORAGE.GetJson());
             if (_result.IsSuccess)
-                SupabaseManager.ClearDirty();
+                SUPABASE.ClearDirty();
             return _result;
         }
 

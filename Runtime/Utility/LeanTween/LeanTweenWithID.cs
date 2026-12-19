@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -5,16 +6,16 @@ namespace Moimo.Utility
 {
     public static class LeanTweenWithID
     {
-        private static readonly Dictionary<GameObject, Dictionary<string, List<LTDescr>>> TweensWithID = new();
+        private static readonly Dictionary<GameObject, Dictionary<string, List<LTDescr>>> TweensWithGameObject = new();
 
         private static void AddTween(GameObject key, string id, LTDescr tween)
         {
-            if (key == null || tween == null) return;
+            if (tween == null || key == null || string.IsNullOrEmpty(id)) return;
 
-            if (!TweensWithID.TryGetValue(key, out var dict))
+            if (!TweensWithGameObject.TryGetValue(key, out var dict))
             {
                 dict = new Dictionary<string, List<LTDescr>>();
-                TweensWithID[key] = dict;
+                TweensWithGameObject[key] = dict;
             }
 
             if (!dict.TryGetValue(id, out var list))
@@ -25,17 +26,19 @@ namespace Moimo.Utility
 
             list.Add(tween);
 
+            Action originalOnComplete = tween._optional.onComplete;
             tween.setOnComplete(() =>
             {
+                originalOnComplete?.Invoke();
                 RemoveTween(key, id, tween);
             });
         }
 
         private static void RemoveTween(GameObject key, string id, LTDescr tween)
         {
-            if (key == null || tween == null) return;
+            if (tween == null || key == null || string.IsNullOrEmpty(id)) return;
 
-            if (!TweensWithID.TryGetValue(key, out var dict)) return;
+            if (!TweensWithGameObject.TryGetValue(key, out var dict)) return;
             if (!dict.TryGetValue(id, out var list)) return;
 
             list.Remove(tween);
@@ -44,26 +47,24 @@ namespace Moimo.Utility
                 dict.Remove(id);
 
             if (dict.Count == 0)
-                TweensWithID.Remove(key);
+                TweensWithGameObject.Remove(key);
         }
 
         public static LTDescr SetID(this LTDescr tween, string id)
         {
-            if (tween == null) return null;
+            if (tween == null || string.IsNullOrEmpty(id)) return tween;
 
-            var go = LeanTween.descr(tween.uniqueId)?.trans?.gameObject;
+            if (tween.trans == null) return tween;
 
-            if (go != null)
-                AddTween(go, id, tween);
-
+            AddTween(tween.trans.gameObject, id, tween);
             return tween;
         }
 
         public static void LeanCancel(this GameObject go, string id)
         {
-            if (go == null) return;
+            if (go == null || string.IsNullOrEmpty(id)) return;
 
-            if (!TweensWithID.TryGetValue(go, out var dict)) return;
+            if (!TweensWithGameObject.TryGetValue(go, out var dict)) return;
             if (!dict.TryGetValue(id, out var list)) return;
 
             var temp = list.ToArray();
@@ -71,45 +72,40 @@ namespace Moimo.Utility
             foreach (var tween in temp)
             {
                 if (tween != null)
-                {
                     LeanTween.cancel(tween.uniqueId);
-                }
             }
 
             dict.Remove(id);
 
             if (dict.Count == 0)
-                TweensWithID.Remove(go);
+                TweensWithGameObject.Remove(go);
         }
 
         public static void LeanCancelAll(this GameObject go)
         {
             if (go == null) return;
 
-            if (!TweensWithID.TryGetValue(go, out var dict)) return;
+            if (!TweensWithGameObject.TryGetValue(go, out var dict)) return;
 
             var tweenList = new List<LTDescr>();
 
             foreach (var pair in dict)
-            {
                 tweenList.AddRange(pair.Value);
-            }
 
             foreach (var tween in tweenList)
             {
                 if (tween != null)
-                {
                     LeanTween.cancel(tween.uniqueId);
-                }
             }
 
-            TweensWithID.Remove(go);
+            TweensWithGameObject.Remove(go);
         }
 
         public static bool IsTweening(this GameObject go, string id)
         {
             return go != null &&
-                   TweensWithID.TryGetValue(go, out var dict) &&
+                   !string.IsNullOrEmpty(id) &&
+                   TweensWithGameObject.TryGetValue(go, out var dict) &&
                    dict.TryGetValue(id, out var list) &&
                    list.Count > 0;
         }

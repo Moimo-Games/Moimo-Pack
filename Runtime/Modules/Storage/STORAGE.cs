@@ -100,7 +100,7 @@ namespace Moimo.Modules
             }
 
 #if SUPABASE
-            SupabaseManager.MarkDirty();
+            SUPABASE.MarkDirty();
 #endif
 
             Debug.Log($"[Storage] Saving local game data\nPath : {pathFile}");
@@ -109,14 +109,14 @@ namespace Moimo.Modules
         public static void SaveCloud()
         {
 #if SUPABASE
-            SupabaseManager.SaveCloud();
+            SUPABASE.SaveCloud();
 #endif
         }
 
         public static void SaveCloudIfDirty()
         {
 #if SUPABASE
-            SupabaseManager.SaveCloudIfDirty();
+            SUPABASE.SaveCloudIfDirty();
 #endif
         }
 
@@ -330,7 +330,7 @@ namespace Moimo.Modules
             loadedFromDisk = true;
 
 #if SUPABASE
-            SupabaseManager.MarkDirty();
+            SUPABASE.MarkDirty();
 #endif
             Debug.Log("[Storage] Successfully force-replaced game data to local");
         }
