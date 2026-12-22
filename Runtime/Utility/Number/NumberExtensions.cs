@@ -7,6 +7,7 @@ namespace Moimo.Utility
     public static class NumberExtensions
     {
         private static PackStorage storage;
+
         private static string language
         {
             get
@@ -66,7 +67,6 @@ namespace Moimo.Utility
 
             var _isNegative = number < 0;
             var _abs = Math.Abs(number);
-
             var _isIndonesian = language == "id";
 
             var _unit = "";
@@ -102,7 +102,10 @@ namespace Moimo.Utility
                 return (_isNegative ? "-" : "") + _abs.ToString("0");
             }
 
-            var _numStr = _scaled.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture);
+            var _numStr = _scaled.ToString(
+                "0.#",
+                System.Globalization.CultureInfo.InvariantCulture
+            );
 
             if (_isIndonesian)
                 _numStr = _numStr.Replace(".", ",");
@@ -112,44 +115,46 @@ namespace Moimo.Utility
 
         private static string FormatDistance(double meter)
         {
-            if (meter == 0) return "0km";
+            if (meter == 0) return "0m";
 
             var _isNegative = meter < 0;
             var _abs = Math.Abs(meter);
             var _km = _abs / 1000.0;
-
             var _isIndonesian = language == "id";
 
-            var _unit = "km";
-            var _scaled = _km;
+            var _unit = "m";
+            var _scaled = _abs;
 
-            if (_km >= 1_000_000_000_000)
+            if (_km > 500_000_000_000)
             {
                 _scaled = _km / 1_000_000_000_000;
                 _unit = "Tkm";
             }
-            else if (_km >= 1_000_000_000)
+            else if (_km > 500_000_000)
             {
                 _scaled = _km / 1_000_000_000;
                 _unit = _isIndonesian ? "Mkm" : "Bkm";
             }
-            else if (_km >= 100_000 && _isIndonesian)
-            {
-                _scaled = _km / 1_000_000;
-                _unit = "jt km";
-            }
-            else if (_km >= 1_000_000)
+            else if (_km > 500_000)
             {
                 _scaled = _km / 1_000_000;
                 _unit = _isIndonesian ? "jt km" : "Mkm";
             }
-            else if (_km >= 1_000)
+            else if (_km > 500)
             {
                 _scaled = _km / 1_000;
                 _unit = _isIndonesian ? "rb km" : "Kkm";
             }
+            else if (_abs > 500)
+            {
+                _scaled = _km;
+                _unit = "km";
+            }
 
-            var _numStr = _scaled.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture);
+            var _numStr = _scaled.ToString(
+                "0.#",
+                System.Globalization.CultureInfo.InvariantCulture
+            );
 
             if (_isIndonesian)
                 _numStr = _numStr.Replace(".", ",");
