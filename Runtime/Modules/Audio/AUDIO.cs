@@ -53,6 +53,7 @@ namespace Moimo.Modules
                 _source.Play();
 
                 _source.gameObject.LeanCancel();
+
                 _source.gameObject.LeanValue(
                     value => _source.volume = value,
                     0,
@@ -77,6 +78,7 @@ namespace Moimo.Modules
                 _source.Play();
 
                 _source.gameObject.LeanCancel();
+
                 _source.gameObject.LeanValue(
                     value => _source.volume = value,
                     0,
@@ -90,7 +92,8 @@ namespace Moimo.Modules
         {
             if (bgm == null || !bgm.RuntimeKeyIsValid()) return;
 
-            if (manager.CurrentBGM == bgm && manager.BGMHandle.IsValid())
+            if (manager.CurrentBGM == bgm &&
+                manager.BGMHandle.IsValid())
                 return;
 
             ReleaseBGM();
@@ -107,18 +110,6 @@ namespace Moimo.Modules
 
                 PlayBGM(_handle.Result);
             };
-        }
-
-        private static void ReleaseBGM()
-        {
-            manager.CurrentBGM = null;
-
-            if (manager.BGMHandle.IsValid())
-            {
-                Addressables.Release(manager.BGMHandle);
-            }
-
-            manager.BGMHandle = default;
         }
 
         public static void StopBGM(Action onComplete = null)
@@ -148,6 +139,18 @@ namespace Moimo.Modules
                 });
         }
 
+        private static void ReleaseBGM()
+        {
+            manager.CurrentBGM = null;
+
+            if (manager.BGMHandle.IsValid())
+            {
+                Addressables.Release(manager.BGMHandle);
+            }
+
+            manager.BGMHandle = default;
+        }
+
         #endregion
 
         #region SFX
@@ -175,24 +178,24 @@ namespace Moimo.Modules
 
         #region SFX Loop
 
-        public static void PlaySFXLoop(this GameObject target, AudioClip clip)
+        public static void PlaySFXLoop(this AudioClip clip, GameObject key)
         {
-            manager.PlaySFXLoop(target, clip);
+            manager.PlaySFXLoop(key, clip);
         }
 
-        public static void StopSFXLoop(this GameObject target, AudioClip clip)
+        public static void StopSFXLoop(this AudioClip clip, GameObject key)
         {
-            manager.StopSFXLoop(target, clip);
+            manager.StopSFXLoop(key, clip);
         }
 
-        public static void StopAllSFXLoops(this GameObject target)
+        public static bool IsSFXLoopPlaying(this AudioClip clip, GameObject key)
         {
-            manager.StopAllSFXLoops(target);
+            return manager.IsSFXLoopPlaying(key, clip);
         }
 
-        public static bool IsSFXLoopPlaying(this GameObject target, AudioClip clip)
+        public static void StopAllSFXLoops(this GameObject key)
         {
-            return manager.IsSFXLoopPlaying(target, clip);
+            manager.StopAllSFXLoops(key);
         }
 
         #endregion

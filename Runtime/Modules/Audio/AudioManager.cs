@@ -48,6 +48,8 @@ namespace Moimo.Modules
         {
             SFXSource.volume = volume;
 
+            CleanupInvalidSFXLoops();
+
             foreach (var _source in sfxLoopSources.Values)
             {
                 if (_source == null) continue;
@@ -58,12 +60,12 @@ namespace Moimo.Modules
 
         #region SFX Loop
 
-        internal void PlaySFXLoop(GameObject target, AudioClip clip)
+        internal void PlaySFXLoop(GameObject key, AudioClip clip)
         {
-            if (target == null || clip == null) return;
-            if (!target.activeInHierarchy) return;
+            if (key == null || clip == null) return;
+            if (!key.activeInHierarchy) return;
 
-            var _key = (target, clip);
+            var _key = (key, clip);
 
             if (sfxLoopSources.TryGetValue(_key, out var _existing))
             {
@@ -78,8 +80,10 @@ namespace Moimo.Modules
                 sfxLoopSources.Remove(_key);
             }
 
+            CleanupInvalidSFXLoops();
+
             var _source = CreateSource(
-                $"SFXLoop:{target.name}-{clip.name}"
+                $"SFXLoop_{key.name}_{clip.name}"
             );
 
             _source.clip = clip;
@@ -94,22 +98,22 @@ namespace Moimo.Modules
             _source.Play();
         }
 
-        internal void StopSFXLoop(GameObject target, AudioClip clip)
+        internal void StopSFXLoop(GameObject key, AudioClip clip)
         {
-            if (target == null || clip == null) return;
+            if (key == null || clip == null) return;
 
-            RemoveSFXLoop((target, clip));
+            RemoveSFXLoop((key, clip));
         }
 
-        internal void StopAllSFXLoops(GameObject target)
+        internal void StopAllSFXLoops(GameObject key)
         {
-            if (target == null) return;
+            if (key == null) return;
 
             var _keys = new List<(GameObject, AudioClip)>();
 
             foreach (var _pair in sfxLoopSources)
             {
-                if (_pair.Key.Item1 != target) continue;
+                if (_pair.Key.Item1 != key) continue;
 
                 _keys.Add(_pair.Key);
             }
@@ -120,11 +124,12 @@ namespace Moimo.Modules
             }
         }
 
-        internal bool IsSFXLoopPlaying(GameObject target, AudioClip clip)
+        internal bool IsSFXLoopPlaying(GameObject key, AudioClip clip)
         {
-            if (target == null || clip == null) return false;
+            if (key == null || clip == null) return false;
 
-            return sfxLoopSources.TryGetValue((target, clip), out var _source)
+            return sfxLoopSources.TryGetValue(
+                       (key, clip), out var _source)
                    && _source != null
                    && _source.isPlaying;
         }
@@ -151,12 +156,12 @@ namespace Moimo.Modules
 
             foreach (var _pair in sfxLoopSources)
             {
-                var _target = _pair.Key.Item1;
+                var _key = _pair.Key.Item1;
                 var _clip = _pair.Key.Item2;
                 var _source = _pair.Value;
 
-                if (_target != null &&
-                    _target.activeInHierarchy &&
+                if (_key != null &&
+                    _key.activeInHierarchy &&
                     _clip != null &&
                     _source != null)
                     continue;
