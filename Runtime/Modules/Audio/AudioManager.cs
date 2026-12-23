@@ -140,7 +140,7 @@ namespace Moimo.Modules
 
             _source.Stop();
 
-            Destroy(_source.gameObject);
+            UnityEngine.Object.Destroy(_source.gameObject);
         }
 
         private void CleanupInvalidSFXLoops()
