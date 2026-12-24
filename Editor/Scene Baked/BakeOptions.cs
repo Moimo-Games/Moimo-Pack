@@ -28,11 +28,12 @@ namespace Moimo.Editor.BakedScene
 
         [BoxGroup("Lighting Options")]
         [LabelText("Custom Output Folder Name")]
-        [Tooltip("Nama folder hasil bake. Jika diisi, folder tidak akan menggunakan nama scene. Contoh: Lightmaps. Kosongkan untuk pakai nama scene seperti biasa.")]
+        [Tooltip("Nama folder untuk semua hasil bake, termasuk occlusion. Contoh: Lightmaps. Kosongkan untuk pakai nama scene seperti biasa.")]
         public string customOutputFolderName = "Lightmaps";
 
         [BoxGroup("Scene Handling")]
         [LabelText("Save Scene After Bake")]
+        [Tooltip("Scene tetap disimpan jika bake occlusion atau menggunakan custom output folder agar referensi data bake tidak hilang.")]
         public bool saveAfterBake = true;
 
         [BoxGroup("Scene Handling")]

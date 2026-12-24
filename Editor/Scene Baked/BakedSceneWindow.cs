@@ -204,8 +204,8 @@ namespace Moimo.Editor.BakedScene
                         path = path,
                         name = sceneName,
                         status = "Waiting",
-                        hasLightingData = false,
-                        hasOcclusionData = false,
+                        hasLightingData = !string.IsNullOrEmpty(BakedSceneProcessor.GetBakedDataPath(path, false)),
+                        hasOcclusionData = !string.IsNullOrEmpty(BakedSceneProcessor.GetBakedDataPath(path, true)),
                         selected = false
                     });
                 }
