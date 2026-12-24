@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Sirenix.OdinInspector;
 using Sirenix.OdinInspector.Editor;
+using Sirenix.OdinInspector.Editor.ValueResolvers;
 using Sirenix.Utilities.Editor;
 using UnityEditor;
 using UnityEngine;
@@ -19,6 +20,8 @@ namespace Moimo.Attribute
         private Color handleColor = Color.white;
         private Color labelColor;
         private GUIStyle labelStyle;
+        private ValueResolver<string> nameResolver;
+        private string resolvedName;
         private int drawnForUpdateId = -1;
         private double lastDrawTime;
         private EditorWindow window;
@@ -35,6 +38,12 @@ namespace Moimo.Attribute
             handleColor = ParseColor(Attribute.HandleColor, Color.white);
             labelColor = ParseColor(Attribute.LabelColor, new Color32(85, 85, 85, 255));
             labelColor.a = 1f;
+
+            var name = Attribute.Label?.Trim();
+            if (!string.IsNullOrEmpty(name) && (name.StartsWith("$") || name.StartsWith("@")))
+                nameResolver = ValueResolver.Get<string>(Property, name);
+            else
+                resolvedName = name;
         }
 
         protected sealed override void DrawPropertyLayout(GUIContent content)
@@ -55,6 +64,11 @@ namespace Moimo.Attribute
                 CallNextDrawer(content);
                 return;
             }
+
+            RefreshName();
+
+            if (nameResolver != null)
+                nameResolver.DrawError();
 
             using (new EditorGUI.DisabledScope(!guiEnabled))
                 DrawInspector(content);
@@ -179,13 +193,29 @@ namespace Moimo.Attribute
                 DrawHandles(sceneView, ValueEntry.SmartValue);
         }
 
+        private void RefreshName()
+        {
+            if (nameResolver == null) return;
+
+            var name = nameResolver.GetValue();
+            if (nameResolver.HasError)
+                name = null;
+
+            if (string.Equals(resolvedName, name, StringComparison.Ordinal)) return;
+
+            resolvedName = name;
+
+            if (showHandles)
+                SceneView.RepaintAll();
+        }
+
         protected void DrawLabel(SceneView sceneView, Vector3 position)
         {
             if (Event.current.type != EventType.Repaint || sceneView.camera == null) return;
 
-            var prefix = string.IsNullOrWhiteSpace(Attribute.Label)
+            var prefix = string.IsNullOrWhiteSpace(resolvedName)
                 ? PickFromSceneContext.GetLabel(Property.Tree)
-                : Attribute.Label.Trim();
+                : resolvedName.Trim();
 
             var path = ShortPath(Property.Path);
             var label = string.IsNullOrEmpty(prefix) ? path : $"{prefix} / {path}";
