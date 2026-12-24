@@ -39,11 +39,45 @@ namespace Moimo.Attribute
             labelColor = ParseColor(Attribute.LabelColor, new Color32(85, 85, 85, 255));
             labelColor.a = 1f;
 
+            InitializeName();
+        }
+
+        private void InitializeName()
+        {
             var name = Attribute.Label?.Trim();
-            if (!string.IsNullOrEmpty(name) && (name.StartsWith("$") || name.StartsWith("@")))
+            if (string.IsNullOrEmpty(name)) return;
+
+            if (name.StartsWith("literal:", StringComparison.Ordinal))
+            {
+                resolvedName = name.Substring("literal:".Length);
+                return;
+            }
+
+            if (name.StartsWith("$") || name.StartsWith("@"))
+            {
                 nameResolver = ValueResolver.Get<string>(Property, name);
-            else
-                resolvedName = name;
+                return;
+            }
+
+            if (IsMemberName(name))
+            {
+                var resolver = ValueResolver.Get<string>(Property, "$" + name);
+                if (!resolver.HasError)
+                {
+                    nameResolver = resolver;
+                    return;
+                }
+            }
+
+            resolvedName = name;
+        }
+
+        private static bool IsMemberName(string name)
+        {
+            if (string.IsNullOrEmpty(name)) return false;
+            if (!char.IsLetter(name[0]) && name[0] != '_') return false;
+
+            return name.All(c => char.IsLetterOrDigit(c) || c == '_');
         }
 
         protected sealed override void DrawPropertyLayout(GUIContent content)
