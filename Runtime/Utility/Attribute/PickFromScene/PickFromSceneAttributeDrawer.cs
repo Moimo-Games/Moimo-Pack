@@ -17,6 +17,8 @@ namespace Moimo.Attribute
         private volatile bool disposed;
         private bool guiEnabled;
         private Color handleColor = Color.white;
+        private Color labelColor;
+        private GUIStyle labelStyle;
         private int drawnForUpdateId = -1;
         private double lastDrawTime;
         private EditorWindow window;
@@ -30,7 +32,9 @@ namespace Moimo.Attribute
         protected override void Initialize()
         {
             showHandles = Attribute.DefaultShowHandles;
-            handleColor = ParseColor(Attribute.HandleColor);
+            handleColor = ParseColor(Attribute.HandleColor, Color.white);
+            labelColor = ParseColor(Attribute.LabelColor, new Color32(85, 85, 85, 255));
+            labelColor.a = 1f;
         }
 
         protected sealed override void DrawPropertyLayout(GUIContent content)
@@ -45,16 +49,15 @@ namespace Moimo.Attribute
             window = GUIHelper.CurrentWindow;
             guiEnabled = GUI.enabled && ValueEntry.IsEditable;
 
-            var label = string.IsNullOrEmpty(Attribute.Label) ? content : new GUIContent(Attribute.Label);
             if (ReferenceEquals(ValueEntry.SmartValue, null))
             {
                 PickFromSceneRegistry.Unregister(this);
-                CallNextDrawer(label);
+                CallNextDrawer(content);
                 return;
             }
 
             using (new EditorGUI.DisabledScope(!guiEnabled))
-                DrawInspector(label);
+                DrawInspector(content);
 
             if (showHandles && guiEnabled)
                 PickFromSceneRegistry.Register(this);
@@ -180,16 +183,78 @@ namespace Moimo.Attribute
         {
             if (Event.current.type != EventType.Repaint || sceneView.camera == null) return;
 
-            var label = Attribute.Label;
-            if (string.IsNullOrEmpty(label))
-            {
-                var path = ShortPath(Property.Path);
-                var prefix = PickFromSceneContext.GetLabel(Property.Tree);
-                label = string.IsNullOrEmpty(prefix) ? path : $"{prefix} / {path}";
-            }
+            var prefix = string.IsNullOrWhiteSpace(Attribute.Label)
+                ? PickFromSceneContext.GetLabel(Property.Tree)
+                : Attribute.Label.Trim();
+
+            var path = ShortPath(Property.Path);
+            var label = string.IsNullOrEmpty(prefix) ? path : $"{prefix} / {path}";
 
             var offset = -sceneView.camera.transform.up * HandleUtility.GetHandleSize(position) * 0.2f;
-            Handles.Label(position + offset, label, buttonStyle);
+            var worldPosition = position + offset;
+            if (sceneView.camera.WorldToViewportPoint(worldPosition).z <= 0f) return;
+
+            if (labelStyle == null)
+                InitializeLabelStyle();
+
+            var content = new GUIContent(label);
+
+            Handles.BeginGUI();
+
+            var previousColor = GUI.color;
+            var previousContentColor = GUI.contentColor;
+            var previousBackgroundColor = GUI.backgroundColor;
+
+            try
+            {
+                GUI.color = Color.white;
+                GUI.contentColor = Color.white;
+                GUI.backgroundColor = Color.white;
+
+                var size = labelStyle.CalcSize(content);
+                var point = HandleUtility.WorldToGUIPoint(worldPosition);
+                var rect = new Rect(point, size);
+
+                EditorGUI.DrawRect(rect, labelColor);
+                GUI.Label(rect, content, labelStyle);
+            }
+            finally
+            {
+                GUI.color = previousColor;
+                GUI.contentColor = previousContentColor;
+                GUI.backgroundColor = previousBackgroundColor;
+
+                Handles.EndGUI();
+            }
+        }
+
+        private void InitializeLabelStyle()
+        {
+            var textColor = GetContrastColor(labelColor);
+
+            labelStyle = new GUIStyle(EditorStyles.label)
+            {
+                padding = new RectOffset(6, 6, 3, 3),
+                alignment = TextAnchor.MiddleLeft,
+                fixedWidth = 0,
+                fixedHeight = 0,
+                wordWrap = false,
+                richText = false
+            };
+
+            labelStyle.normal.background = null;
+            labelStyle.normal.textColor = textColor;
+            labelStyle.hover.textColor = textColor;
+            labelStyle.active.textColor = textColor;
+            labelStyle.focused.textColor = textColor;
+        }
+
+        private static Color GetContrastColor(Color color)
+        {
+            var linear = color.linear;
+            float luminance = linear.r * 0.2126f + linear.g * 0.7152f + linear.b * 0.0722f;
+
+            return luminance > 0.179f ? Color.black : Color.white;
         }
 
         protected static Vector3 Merge(Vector3 value, Vector3 before, Vector3 after)
@@ -216,9 +281,9 @@ namespace Moimo.Attribute
             return string.Join(".", filtered);
         }
 
-        private static Color ParseColor(string colorStr)
+        private static Color ParseColor(string colorStr, Color fallback)
         {
-            if (string.IsNullOrEmpty(colorStr)) return Color.white;
+            if (string.IsNullOrWhiteSpace(colorStr)) return fallback;
 
             colorStr = colorStr.Trim();
 
@@ -247,7 +312,7 @@ namespace Moimo.Attribute
                 case "purple": return new Color(0.5f, 0f, 0.5f);
                 case "clear":
                 case "transparent": return Color.clear;
-                default: return Color.white;
+                default: return fallback;
             }
         }
 
