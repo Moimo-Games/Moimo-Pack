@@ -213,7 +213,7 @@ namespace Moimo.Attribute
 
                 var size = labelStyle.CalcSize(content);
                 var point = HandleUtility.WorldToGUIPoint(worldPosition);
-                var rect = new Rect(point, size);
+                var rect = new Rect(point.x - size.x * 0.5f, point.y, size.x, size.y);
 
                 EditorGUI.DrawRect(rect, labelColor);
                 GUI.Label(rect, content, labelStyle);
@@ -235,7 +235,7 @@ namespace Moimo.Attribute
             labelStyle = new GUIStyle(EditorStyles.label)
             {
                 padding = new RectOffset(6, 6, 3, 3),
-                alignment = TextAnchor.MiddleLeft,
+                alignment = TextAnchor.MiddleCenter,
                 fixedWidth = 0,
                 fixedHeight = 0,
                 wordWrap = false,
